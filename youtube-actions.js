@@ -1,7 +1,7 @@
 export const manifest = {
   id: "youtube-actions",
   name: "YouTube video actions",
-  version: "1.5.2",
+  version: "1.5.3",
   author: "Aryan Choudhary",
   description:
     "Skips the buttons inside each video, mix, playlist and game in YouTube lists, " +
@@ -34,6 +34,8 @@ export const manifest = {
     // name partway through, so this matches the start of the label only. Builds before 546 don't know
     // textStartsWith and leave this rule out, so there the channel buttons are separate stops.
     { match: { className: "Button", textStartsWith: "Go to channel", inside: { parentId: "results" } }, hide: true },
+    // The "New" badge next to some Shorts in search results, which is a stop of its own.
+    { match: { className: "View", contentDescription: "New", inside: { parentId: "results" } }, hide: true },
     // The menu button next to a Short in search results.
     { match: { className: "Button", contentDescription: "More actions", inside: { parentId: "results" } }, hide: true },
     { match: { className: "Button", contentDescription: "Like this video", inside: { parentId: "results" } }, hide: true },
