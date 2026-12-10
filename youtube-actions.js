@@ -1,7 +1,7 @@
 export const manifest = {
   id: "youtube-actions",
   name: "YouTube video actions",
-  version: "1.5.3",
+  version: "1.5.4",
   author: "Aryan Choudhary",
   description:
     "Skips the buttons inside each video, mix, playlist and game in YouTube lists, " +
@@ -44,6 +44,18 @@ export const manifest = {
     { match: { className: "Button", textContains: "Action menu for", inside: { parentId: "results" } }, hide: true },
     // ".View" is android.view.View only, not TextView or ImageView.
     { match: { className: ".View", clickable: false, textContains: "@", inside: { parentId: "results" } }, hide: true },
+    // From December 2026 the channel's handle is there a second time, as something to press. A video
+    // can be pressed too and its title can start with "@", so this leaves out labels with " - " in
+    // them, which a video's has and a handle can't. Builds before 547 don't know "not" and leave this
+    // rule out, so there the second handle is a stop of its own.
+    {
+      match: { className: ".View", textStartsWith: "@", not: { textContains: " - " }, inside: { parentId: "results" } },
+      hide: true,
+    },
+    // A badge on videos that viewers have hyped.
+    { match: { className: ".View", clickable: false, contentDescription: "Hyped", inside: { parentId: "results" } }, hide: true },
+    // A channel that is live has this in place of its "Go to channel" button.
+    { match: { className: "Button", textStartsWith: "Tap to watch live", inside: { parentId: "results" } }, hide: true },
     { match: { className: ".View", clickable: false, textContains: " views", inside: { parentId: "results" } }, hide: true },
     { match: { className: ".View", clickable: false, textContains: " watching", inside: { parentId: "results" } }, hide: true },
     { match: { className: ".View", clickable: false, textContains: " ago", inside: { parentId: "results" } }, hide: true },
