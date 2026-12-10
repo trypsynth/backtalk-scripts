@@ -1,15 +1,7 @@
-// What tells a video, Short, game or mix from the other things in a list.
-const VIDEOS = [
-  { clickable: true, textContains: "play video" },
-  { clickable: true, textContains: "play Short" },
-  { clickable: true, textContains: "play Playable" },
-  { clickable: true, textStartsWith: "Mix - " },
-];
-
 export const manifest = {
   id: "youtube-actions",
   name: "YouTube video actions",
-  version: "1.6.0",
+  version: "1.6.1",
   author: "Aryan Choudhary",
   description:
     "Skips the buttons inside each video, mix, playlist and game in YouTube lists, " +
@@ -73,15 +65,22 @@ export const manifest = {
     // The rules from here put the buttons skipped above in the Actions menu of their video, mix,
     // playlist or game. They need Backtalk build 552; older builds leave them out, and the code at
     // the end of this file does the same there.
-    // An item with its buttons inside it.
-    ...VIDEOS.map((video) => ({ match: { ...video, has: { className: "Button" } }, buttonActions: true })),
+    // An item with its buttons inside it. The manifest is read on its own, before the rest of this
+    // file runs, so each kind of item is written out here and again below.
+    { match: { clickable: true, textContains: "play video", has: { className: "Button" } }, buttonActions: true },
+    { match: { clickable: true, textContains: "play Short", has: { className: "Button" } }, buttonActions: true },
+    { match: { clickable: true, textContains: "play Playable", has: { className: "Button" } }, buttonActions: true },
+    { match: { clickable: true, textStartsWith: "Mix - ", has: { className: "Button" } }, buttonActions: true },
     // A playlist in History, which has no name of its own.
     { match: { className: "Button", clickable: true, has: { className: "Button" } }, buttonActions: true },
     // An item right in the list has only the other items next to it, so it gets no buttons from there.
     { match: { clickable: true, parentId: "results" }, buttonActions: true },
     // In the newer home feed, and for a Short in search results, the buttons are next to the item in
     // the group that holds it.
-    ...VIDEOS.map((video) => ({ match: video, buttonActions: "siblings" })),
+    { match: { clickable: true, textContains: "play video" }, buttonActions: "siblings" },
+    { match: { clickable: true, textContains: "play Short" }, buttonActions: "siblings" },
+    { match: { clickable: true, textContains: "play Playable" }, buttonActions: "siblings" },
+    { match: { clickable: true, textStartsWith: "Mix - " }, buttonActions: "siblings" },
   ],
 };
 
