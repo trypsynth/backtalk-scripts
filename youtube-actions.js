@@ -1,7 +1,7 @@
 export const manifest = {
   id: "youtube-actions",
   name: "YouTube video actions",
-  version: "1.5.1",
+  version: "1.5.2",
   author: "Aryan Choudhary",
   description:
     "Skips the buttons inside each video, mix, playlist and game in YouTube lists, " +
@@ -30,7 +30,12 @@ export const manifest = {
     // In the home feed from November 2026, a video's channel, views, age and buttons sit next to it
     // in its row of the list, not inside it. The video's own label already says the channel, views
     // and age, so they're skipped, and the buttons go in its Actions menu.
-    { match: { className: "Button", textContains: "Go to channel", inside: { parentId: "results" } }, hide: true },
+    // In search results, a video is itself a button whose label says "Go to channel" and the channel's
+    // name partway through, so this matches the start of the label only. Builds before 546 don't know
+    // textStartsWith and leave this rule out, so there the channel buttons are separate stops.
+    { match: { className: "Button", textStartsWith: "Go to channel", inside: { parentId: "results" } }, hide: true },
+    // The menu button next to a Short in search results.
+    { match: { className: "Button", contentDescription: "More actions", inside: { parentId: "results" } }, hide: true },
     { match: { className: "Button", contentDescription: "Like this video", inside: { parentId: "results" } }, hide: true },
     { match: { className: "Button", contentDescription: "Comments", inside: { parentId: "results" } }, hide: true },
     { match: { className: "Button", contentDescription: "Save to playlist", inside: { parentId: "results" } }, hide: true },
@@ -62,10 +67,11 @@ backtalk.onActions((item) => {
     return menu ? [{ title: "Action menu", run: () => menu.click() }] : undefined;
   }
   if (!item.clickable || !(isVideo(item) || item.className.endsWith("Button"))) return;
-  // In the newer home feed, the buttons are next to the video in its row rather than inside it.
-  const row = item.parent;
+  // In the newer home feed, and for a Short in search results, the buttons are next to the video in
+  // the group that holds it, rather than inside it. The list itself holds every video's buttons.
+  const group = item.parent;
   const scope =
-    isVideo(item) && item.childCount === 0 && row && (row.parent?.id || "").endsWith("results") ? row : item;
+    isVideo(item) && item.childCount === 0 && group && !(group.id || "").endsWith("results") ? group : item;
   return scope
     .findAll({ className: "Button" }, MAX_BUTTONS)
     .filter((button) => button.contentDescription && !button.equals(item) && !isVideo(button))
