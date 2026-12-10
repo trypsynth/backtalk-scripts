@@ -1,7 +1,7 @@
 export const manifest = {
   id: "whatsapp-messages",
   name: "WhatsApp messages",
-  version: "1.1",
+  version: "1.1.1",
   author: "Aaron Hewitt",
   description:
     "Reads each message in a WhatsApp chat as one item: sender, content, the message it replies to, and time. " +
@@ -18,9 +18,12 @@ export const manifest = {
       match: { clickable: true, inside: { parentId: "list", className: "ViewGroup" } },
       hide: "all",
     },
+    // The bar of a voice message moves the whole time it plays. Without silence, each move is spoken
+    // while focus is on the message. How far it has played is in what the message reads.
     {
       match: { className: "SeekBar", inside: { parentId: "list", className: "ViewGroup" } },
       hide: true,
+      silence: true,
     },
   ],
 };
