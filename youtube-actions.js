@@ -1,7 +1,15 @@
+// What tells a video, Short, game or mix from the other things in a list.
+const VIDEOS = [
+  { clickable: true, textContains: "play video" },
+  { clickable: true, textContains: "play Short" },
+  { clickable: true, textContains: "play Playable" },
+  { clickable: true, textStartsWith: "Mix - " },
+];
+
 export const manifest = {
   id: "youtube-actions",
   name: "YouTube video actions",
-  version: "1.5.4",
+  version: "1.6.0",
   author: "Aryan Choudhary",
   description:
     "Skips the buttons inside each video, mix, playlist and game in YouTube lists, " +
@@ -62,9 +70,33 @@ export const manifest = {
     // An empty spacer between the videos under the one playing. It has nothing to match it by but its
     // class, which is YouTube's minified name, so this may need changing after a YouTube update.
     { match: { className: "yek", clickable: false, parentId: "watch_list" }, hide: true },
+    // The rules from here put the buttons skipped above in the Actions menu of their video, mix,
+    // playlist or game. They need Backtalk build 552; older builds leave them out, and the code at
+    // the end of this file does the same there.
+    // An item with its buttons inside it.
+    ...VIDEOS.map((video) => ({ match: { ...video, has: { className: "Button" } }, buttonActions: true })),
+    // A playlist in History, which has no name of its own.
+    { match: { className: "Button", clickable: true, has: { className: "Button" } }, buttonActions: true },
+    // An item right in the list has only the other items next to it, so it gets no buttons from there.
+    { match: { clickable: true, parentId: "results" }, buttonActions: true },
+    // In the newer home feed, and for a Short in search results, the buttons are next to the item in
+    // the group that holds it.
+    ...VIDEOS.map((video) => ({ match: video, buttonActions: "siblings" })),
   ],
 };
 
+// A search suggestion and a video in History have one button each, with a name that repeats what
+// the user just heard or with none, so they get a name here.
+const namedActions = (item) => {
+  const edit = item.clickable && item.find({ id: "edit_suggestion" });
+  if (edit) return [{ title: "Edit suggestion", run: () => edit.click() }];
+  if ((item.id || "").endsWith("video_info_view")) {
+    const menu = item.find({ id: "contextual_menu_anchor" });
+    return menu ? [{ title: "Action menu", run: () => menu.click() }] : undefined;
+  }
+};
+
+// Builds before 552 don't know buttonActions, so there this code finds the buttons.
 const MAX_BUTTONS = 8;
 
 const isVideo = (item) => item.clickable && /play (video|short|playable)|^mix - /i.test(item.contentDescription || "");
@@ -72,17 +104,8 @@ const isVideo = (item) => item.clickable && /play (video|short|playable)|^mix - 
 // "Action menu for <video title>" repeats the title the user just heard.
 const title = (label) => (label.startsWith("Action menu for") ? "Action menu" : label.replace(/[.:]+$/, ""));
 
-backtalk.onActions((item) => {
-  // A search suggestion. Its label would repeat the suggestion the user just heard.
-  const edit = item.clickable && item.find({ id: "edit_suggestion" });
-  if (edit) return [{ title: "Edit suggestion", run: () => edit.click() }];
-  if ((item.id || "").endsWith("video_info_view")) {
-    const menu = item.find({ id: "contextual_menu_anchor" });
-    return menu ? [{ title: "Action menu", run: () => menu.click() }] : undefined;
-  }
+const buttonActions = (item) => {
   if (!item.clickable || !(isVideo(item) || item.className.endsWith("Button"))) return;
-  // In the newer home feed, and for a Short in search results, the buttons are next to the video in
-  // the group that holds it, rather than inside it. The list itself holds every video's buttons.
   const group = item.parent;
   const scope =
     isVideo(item) && item.childCount === 0 && group && !(group.id || "").endsWith("results") ? group : item;
@@ -90,4 +113,8 @@ backtalk.onActions((item) => {
     .findAll({ className: "Button" }, MAX_BUTTONS)
     .filter((button) => button.contentDescription && !button.equals(item) && !isVideo(button))
     .map((button) => ({ title: title(button.contentDescription), run: () => button.click() }));
-});
+};
+
+const rulesAddButtons = backtalk.build >= 552;
+
+backtalk.onActions((item) => namedActions(item) || (rulesAddButtons ? undefined : buttonActions(item)));
