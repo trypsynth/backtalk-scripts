@@ -1,10 +1,11 @@
 export const manifest = {
   id: "whatsapp-messages",
   name: "WhatsApp messages",
-  version: "1.1.1",
+  version: "1.2",
   author: "Aaron Hewitt",
   description:
     "Reads each message in a WhatsApp chat as one item: sender, content, the message it replies to, and time. " +
+    "A voice message's transcript is read on the next line. " +
     "Play, playback speed and the other buttons in a message are in its Actions menu.",
   apps: [
     { package: "com.whatsapp", activity: "Conversation" },
@@ -24,6 +25,16 @@ export const manifest = {
       match: { className: "SeekBar", inside: { parentId: "list", className: "ViewGroup" } },
       hide: true,
       silence: true,
+    },
+    // The time next to it counts down while it plays, and each change was spoken too.
+    {
+      match: { id: "description", inside: { parentId: "list", className: "ViewGroup" } },
+      silence: true,
+    },
+    // A double-tap on a voice message that replies to another pressed the quote, which jumps to the quoted message.
+    {
+      match: { parentId: "list", className: "ViewGroup", has: { id: "audio_seekbar" } },
+      activate: { id: "control_btn" },
     },
   ],
 };
@@ -176,6 +187,10 @@ const reactionsOf = (row) => {
   return [backtalk._("reactions"), ...kinds, backtalk._("{count} in total", { count: total })].join(", ");
 };
 
+// WhatsApp puts a voice message's transcript in quotes, and cuts a long one off with "..." and an Expand button.
+// Pressing Expand on focus clicked and moved focus, and WhatsApp collapses it again, so it stays in the Actions menu.
+const transcriptOf = (row) => textOf(row, "transcription_text_view").replace(/^"|"$/g, "").trim();
+
 const describe = (row) => {
   const voice = voiceOf(row);
   const poll = pollOf(row);
@@ -198,7 +213,7 @@ const describe = (row) => {
     [time, state, textOf(row, "conversation_row_date_divider")].filter(Boolean).join(", "),
     ...notices,
   ];
-  return parts.filter(Boolean).join(", ");
+  return [parts.filter(Boolean).join(", "), voice && transcriptOf(row)].filter(Boolean).join("\n");
 };
 
 const READ_MORE = { contentDescription: "Read more" };
