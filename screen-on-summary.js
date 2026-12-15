@@ -8,7 +8,7 @@
 export const manifest = {
   id: "screen-on-summary",
   name: "Screen on summary",
-  version: "1.0",
+  version: "1.1",
   author: "Quin Gillespie",
   description:
     "When the screen turns on, says the battery level if it's low and how many notifications " +
